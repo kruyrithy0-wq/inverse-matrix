@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Inverse Calculator (1x1 to 7x7)</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --text-color: #1f2937;
+            --border-color: #d1d5db;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 700px;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 24px;
+            text-align: center;
+            color: #111827;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        select, button {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            font-size: 16px;
+            outline: none;
+        }
+
+        select:focus {
+            border-color: var(--primary-color);
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .matrix-container {
+            display: grid;
+            gap: 8px;
+            margin: 20px auto;
+            max-width: fit-content;
+            padding: 15px;
+            border-left: 3px solid var(--text-color);
+            border-right: 3px solid var(--text-color);
+            border-radius: 6px;
+        }
+
+        .matrix-input {
+            width: 60px;
+            height: 40px;
+            text-align: center;
+            font-size: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .matrix-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+        }
+
+        .result-section {
+            margin-top: 30px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+        }
+
+        .message {
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .error { color: #dc2626; }
+        .success { color: #16a34a; }
+
+        .matrix-output-grid {
+            display: grid;
+            gap: 8px;
+            margin: 20px auto;
+            max-width: fit-content;
+            padding: 15px;
+            border-left: 3px solid #16a34a;
+            border-right: 3px solid #16a34a;
+            border-radius: 6px;
+        }
+
+        .matrix-cell-out {
+            width: 75px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Matrix Inverse Calculator</h1>
+    
+    <div class="controls">
+        <label for="matrix-size">Dimension (N x N):</label>
+        <select id="matrix-size">
+            <option value="1">1 x 1</option>
+            <option value="2">2 x 2</option>
+            <option value="3" selected>3 x 3</option>
+            <option value="4">4 x 4</option>
+            <option value="5">5 x 5</option>
+            <option value="6">6 x 6</option>
+            <option value="7">7 x 7</option>
+        </select>
+        <button id="btn-clear">Clear</button>
+        <button id="btn-calculate">Calculate Inverse</button>
+    </div>
+
+    <div id="matrix-input-area" class="matrix-container"></div>
+
+    <div class="result-section">
+        <div id="output-message" class="message"></div>
+        <div id="matrix-output-area"></div>
+    </div>
+</div>
+
+<script>
+    const sizeSelect = document.getElementById('matrix-size');
+    const inputArea = document.getElementById('matrix-input-area');
+    const outputArea = document.getElementById('matrix-output-area');
+    const outputMessage = document.getElementById('output-message');
+    const btnCalculate = document.getElementById('btn-calculate');
+    const btnClear = document.getElementById('btn-clear');
+
+    // Build the dynamic input grid based on selected size
+    function generateInputGrid() {
+        const n = parseInt(sizeSelect.value);
+        inputArea.innerHTML = '';
+        inputArea.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+        
+        for (let i = 0; i < n * n; i++) {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'matrix-input';
+            input.value = '0';
+            input.step = 'any';
+            inputArea.appendChild(input);
+        }
+        clearOutput();
+    }
+
+    function clearOutput() {
+        outputArea.innerHTML = '';
+        outputMessage.innerHTML = '';
+        outputMessage.className = 'message';
+    }
+
+    function getMatrixValues(n) {
+        const inputs = document.querySelectorAll('.matrix-input');
+        const matrix = [];
+        let index = 0;
+        for (let i = 0; i < n; i++) {
+            const row = [];
+            for (let j = 0; j < n; j++) {
+                row.push(parseFloat(inputs[index++].value) || 0);
+            }
+            matrix.push(row);
+        }
+        return matrix;
+    }
+
+    // Mathematical Functions
+    function getDeterminant(m) {
+        if (m.length === 1) return m[0][0];
+        if (m.length === 2) return m[0][0] * m[1][1] - m[0][1] * m[1][0];
+        
+        let det = 0;
+        for (let j = 0; j < m.length; j++) {
+            det += Math.pow(-1, j) * m[0][j] * getDeterminant(getMinor(m, 0, j));
+        }
+        return det;
+    }
+
+    function getMinor(m, row, col) {
+        return m
+            .filter((_, r) => r !== row)
+            .map(r => r.filter((_, c) => c !== col));
+    }
+
+    function getInverse(m) {
+        const det = getDeterminant(m);
+        if (det === 0) return null;
+        
+        const n = m.length;
+        if (n === 1) return [[1 / m[0][0]]];
+
+        // Build Adjugate Matrix (Transpose of Cofactor Matrix)
+        const adj = [];
+        for (let i = 0; i < n; i++) {
+            const adjRow = [];
+            for (let j = 0; j < n; j++) {
+                // Notice the swap of i and j indices for immediate transposition
+                const sign = Math.pow(-1, i + j);
+                const minor = getMinor(m, j, i); 
+                adjRow.push(sign * getDeterminant(minor));
+            }
+            adj.push(adjRow);
+        }
+
+        // Multiply adjugate by 1/det
+        return adj.map(row => row.map(val => val / det));
+    }
+
+    // Render output
+    function displayInverse() {
+        const n = parseInt(sizeSelect.value);
+        const matrix = getMatrixValues(n);
+        
+        const det = getDeterminant(matrix);
+        
+        if (det === 0) {
+            outputMessage.textContent = "The matrix is singular (determinant is 0) and cannot be inverted.";
+            outputMessage.className = "message error";
+            outputArea.innerHTML = '';
+            return;
+        }
+
+        const inverse = getInverse(matrix);
+        if (!inverse) {
+            outputMessage.textContent = "Calculation error.";
+            outputMessage.className = "message error";
+            return;
+        }
+
+        outputMessage.textContent = `Inverse Matrix Found! (Determinant = ${Number(det.toFixed(4))})`;
+        outputMessage.className = "message success";
+
+        const gridOut = document.createElement('div');
+        gridOut.className = 'matrix-output-grid';
+        gridOut.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+
+        for (let i = 0; i < n; i++) {
+            for (let j = 0; j < n; j++) {
+                const cell = document.createElement('div');
+                cell.className = 'matrix-cell-out';
+                // Rounds to 4 decimal places cleanly
+                const val = inverse[i][j];
+                cell.textContent = Number(val.toFixed(4));
+                cell.title = val; // Shows full precision on hover
+                gridOut.appendChild(cell);
+            }
+        }
+        
+        outputArea.innerHTML = '';
+        outputArea.appendChild(gridOut);
+    }
+
+    // Event Listeners
+    sizeSelect.addEventListener('change', generateInputGrid);
+    btnCalculate.addEventListener('click', displayInverse);
+    btnClear.addEventListener('click', () => {
+        const inputs = document.querySelectorAll('.matrix-input');
+        inputs.forEach(input => input.value = '0');
+        clearOutput();
+    });
+
+    // Initial load
+    generateInputGrid();
+</script>
+</body>
+</html>
